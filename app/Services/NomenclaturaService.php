@@ -145,4 +145,46 @@ class NomenclaturaService
             throw new Exception('Error al actualizar el área: ' . $e->getMessage());
         }
     }
+
+    // ===== API app móvil (sincronización incremental) =====
+
+    public function getNomenclaturasApi($request)
+    {
+        try {
+            $updatedAfter = $request->input('updated_after');
+            $perPage = $request->input('perPage', 200);
+
+            $query = Nomenclatura::select(
+                'nomenclatura.id',
+                'nomenclatura.abreviatura',
+                'nomenclatura.descripcion',
+                'nomenclatura.id_tipo',
+                'nomenclatura.estado'
+            )
+            ->where('nomenclatura.estado', 1);
+
+            if ($updatedAfter) {
+                $query->where('nomenclatura.fecha_actualizacion', '>', $updatedAfter);
+            }
+
+            return $query
+                ->orderBy('nomenclatura.id')
+                ->paginate($perPage);
+
+        } catch (Exception $e) {
+            throw $e;
+        }
+    }
+
+    public function getTiposApi($request)
+    {
+        return TipoNomenclatura::select(
+            'id',
+            'descripcion',
+            'estado'
+        )
+        ->where('estado', 1)
+        ->orderBy('id')
+        ->get();
+    }
 }

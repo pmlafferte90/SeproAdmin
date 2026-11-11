@@ -181,7 +181,44 @@ class NomenclaturaController extends Controller
             }       
         }catch (\Exception $e) {
             return response()->json(['success' => false, 'error' => $e->getMessage()]);
-        } 
+        }
+    }
+
+    // ===== API app móvil =====
+
+    public function indexApiNomenclaturas(Request $request)
+    {
+        try {
+            $data = $this->nomenclaturaService->getNomenclaturasApi($request);
+
+            return response()->json([
+                'data' => $data->items(),
+                'current_page' => $data->currentPage(),
+                'last_page' => $data->lastPage(),
+                'total' => $data->total(),
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Error obteniendo nomenclaturas',
+                'error' => $e->getMessage(),
+            ], 500);
+        }
+    }
+
+    public function indexApiTipos(Request $request)
+    {
+        try {
+            $data = $this->nomenclaturaService->getTiposApi($request);
+
+            return response()->json([
+                'data' => $data,
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Error obteniendo tipos',
+                'error' => $e->getMessage(),
+            ], 500);
+        }
     }
 
 }

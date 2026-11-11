@@ -446,5 +446,84 @@ class AreaController extends Controller
             ], 500);
         }
     }
-    
+
+    // ===== API app móvil =====
+
+    public function indexApiAreas(Request $request)
+    {
+        try {
+            $updatedAfter = $request->input('updated_after');
+            $perPage = $request->input('perPage', 50);
+
+            $areas = $this->areaService->getAreasForSync(
+                $updatedAfter,
+                $perPage
+            );
+
+            return response()->json([
+                'data' => $areas->items(),
+                'current_page' => $areas->currentPage(),
+                'last_page' => $areas->lastPage(),
+                'total' => $areas->total(),
+            ]);
+
+        } catch (\Exception $e) {
+            Log::error('indexApiAreas: ' . $e->getMessage());
+
+            return response()->json([
+                'message' => 'Error obteniendo áreas',
+                'error' => $e->getMessage(),
+            ], 500);
+        }
+    }
+
+    public function indexApiUbicaciones(Request $request)
+    {
+        try {
+            $updatedAfter = $request->input('updated_after');
+            $perPage = $request->input('perPage', 50);
+
+            $ubicaciones = $this->areaService->getUbicacionesForSync(
+                $updatedAfter,
+                $perPage
+            );
+
+            return response()->json([
+                'data' => $ubicaciones->items(),
+                'current_page' => $ubicaciones->currentPage(),
+                'last_page' => $ubicaciones->lastPage(),
+                'total' => $ubicaciones->total(),
+            ]);
+
+        } catch (\Exception $e) {
+            Log::error('indexApiUbicaciones: ' . $e->getMessage());
+
+            return response()->json([
+                'message' => 'Error obteniendo ubicaciones',
+                'error' => $e->getMessage(),
+            ], 500);
+        }
+    }
+
+    public function indexApiAreasEmpresa(Request $request)
+    {
+        try {
+            $data = $this->areaService->getAreasEmpresaApi($request);
+
+            return response()->json([
+                'data' => $data->items(),
+                'current_page' => $data->currentPage(),
+                'last_page' => $data->lastPage(),
+                'total' => $data->total(),
+            ]);
+        } catch (\Exception $e) {
+            Log::error('indexApiAreasEmpresa: ' . $e->getMessage());
+
+            return response()->json([
+                'message' => 'Error obteniendo areas_empresa',
+                'error' => $e->getMessage(),
+            ], 500);
+        }
+    }
+
 }

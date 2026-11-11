@@ -231,4 +231,51 @@ class ClienteService
         }
     }
 
+    // ===== API app móvil (sincronización incremental) =====
+
+    public function obtenerClientesApi(Request $request)
+    {
+        try {
+            $perPage = $request->input('perPage', 50);
+            $updatedAfter = $request->input('updated_after');
+
+            $query = Cliente::query()
+                ->with(['localidades' => function ($q) use ($updatedAfter) {
+                    if ($updatedAfter) {
+                        $q->where('fecha_actualizacion', '>', $updatedAfter);
+                    }
+                }]);
+
+            if ($updatedAfter) {
+                $query->where('fecha_actualizacion', '>', $updatedAfter);
+            }
+
+            return $query->paginate($perPage)->appends([
+                'perPage' => $perPage,
+                'updated_after' => $updatedAfter,
+            ]);
+        } catch (\Exception $e) {
+            Log::error('Error API clientes (mobile): ' . $e->getMessage());
+            throw $e;
+        }
+    }
+
+    public function obtenerLocalidadesApi(Request $request)
+    {
+        try {
+            $updatedAfter = $request->input('updated_after');
+
+            $query = ClienteLocalidad::query()->where('estado', 1);
+
+            if ($updatedAfter) {
+                $query->where('fecha_actualizacion', '>', $updatedAfter);
+            }
+
+            return $query->orderBy('id')->get();
+        } catch (\Exception $e) {
+            Log::error('Error API localidades (mobile): ' . $e->getMessage());
+            throw $e;
+        }
+    }
+
 }

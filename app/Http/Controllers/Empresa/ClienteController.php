@@ -289,4 +289,42 @@ class ClienteController extends Controller
         }
     }
 
+    // ===== API app móvil =====
+
+    public function indexApi(Request $request)
+    {
+        try {
+            $clientes = $this->clienteService->obtenerClientesApi($request);
+
+            return response()->json([
+                'data' => $clientes->items(),
+                'current_page' => $clientes->currentPage(),
+                'last_page' => $clientes->lastPage(),
+                'total' => $clientes->total(),
+            ]);
+
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Error obteniendo clientes',
+                'error' => $e->getMessage(),
+            ], 500);
+        }
+    }
+
+    public function indexApiLocalidades(Request $request)
+    {
+        try {
+            $localidades = $this->clienteService->obtenerLocalidadesApi($request);
+
+            return response()->json([
+                'data' => $localidades,
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Error obteniendo localidades',
+                'error' => $e->getMessage(),
+            ], 500);
+        }
+    }
+
 }

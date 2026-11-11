@@ -901,5 +901,117 @@ class ExtintorService
         ];
     }
 
+    // ===== API app móvil (controles offline) =====
+
+    public function getControlesMovil($idCliente, $updatedAfter = null, $perPage = 100)
+    {
+        $query = ControlExtintorCli::select('control_extintor_cli.*')
+            ->join('cliente_localidad', 'cliente_localidad.id', '=', 'control_extintor_cli.id_cliente_localidad')
+            ->where('cliente_localidad.id_cliente', $idCliente)
+            ->where('control_extintor_cli.estado', 1);
+
+        if ($updatedAfter) {
+            $query->where(function ($q) use ($updatedAfter) {
+                $q->where('control_extintor_cli.fecha_actualizacion', '>', $updatedAfter)
+                  ->orWhere('control_extintor_cli.fecha_creacion', '>', $updatedAfter);
+            });
+        }
+
+        $paginado = $query->orderBy('control_extintor_cli.id')->paginate($perPage);
+
+        // La columna imagen_observacion guarda la key del bucket R2: se expone como URL pública
+        $paginado->getCollection()->transform(function ($control) {
+            $control->imagen_url = $control->imagen_observacion
+                ? Storage::disk('s3')->url($control->imagen_observacion)
+                : null;
+            unset($control->imagen_observacion);
+            return $control;
+        });
+
+        return $paginado;
+    }
+
+    /**
+     * Upsert en lote de controles creados/editados offline.
+     * Gana el último que sincroniza (cada cliente tiene un solo encargado).
+     */
+    public function syncControlesMovil(array $controles, $idUsuario)
+    {
+        $camposSincronizables = [
+            'id_cliente_localidad', 'id_subarea_empresa', 'fecha_revision', 'codigo',
+            'clase', 'marca', 'peso', 'unidad', 'mango', 'mano', 'seguro', 'cilindro',
+            'fecha_recarga', 'fecha_prox_recarga', 'fecha_fabricacion', 'fecha_prueba_hidrostatica',
+            'area_seguridad', 'instructivo_uso', 'instructivo_clasificacion', 'flecha_ubicacion',
+            'silueta', 'hidrante', 'dimension_vidrio', 'rectangulo_instalacion',
+            'novedad_marbete', 'observaciones',
+        ];
+
+        $resultados = [];
+
+        foreach ($controles as $item) {
+            $localId = $item['local_id'] ?? null;
+
+            try {
+                DB::beginTransaction();
+
+                $control = !empty($item['id']) ? ControlExtintorCli::find($item['id']) : null;
+                $esNuevo = is_null($control);
+
+                if ($esNuevo) {
+                    $control = new ControlExtintorCli();
+                    $control->estado = 1;
+                    $control->id_usuario = $idUsuario;
+                    $control->fecha_creacion = now();
+                }
+
+                foreach ($camposSincronizables as $campo) {
+                    if (array_key_exists($campo, $item)) {
+                        $control->$campo = $item[$campo] === '' ? null : $item[$campo];
+                    }
+                }
+
+                $control->id_usuario_auditor = $idUsuario;
+                $control->fecha_actualizacion = now();
+                $control->save();
+
+                DB::commit();
+
+                $resultados[] = [
+                    'local_id' => $localId,
+                    'id' => $control->id,
+                    'ok' => true,
+                    'creado' => $esNuevo,
+                ];
+            } catch (\Exception $e) {
+                DB::rollBack();
+                $resultados[] = [
+                    'local_id' => $localId,
+                    'id' => $item['id'] ?? null,
+                    'ok' => false,
+                    'error' => $e->getMessage(),
+                ];
+            }
+        }
+
+        return $resultados;
+    }
+
+    public function guardarImagenControlMovil($id, $file)
+    {
+        $control = ControlExtintorCli::findOrFail($id);
+
+        $ext = strtolower($file->getClientOriginalExtension() ?: 'jpg');
+        $key = 'extintores/' . uniqid('', true) . '.' . $ext;
+        Storage::disk('s3')->put($key, file_get_contents($file->getRealPath()));
+
+        $control->imagen_observacion = $key;
+        $control->fecha_actualizacion = now();
+        $control->save();
+
+        return [
+            'id' => $control->id,
+            'url' => Storage::disk('s3')->url($key),
+        ];
+    }
 
 }

@@ -665,5 +665,89 @@ ExtintorController extends Controller
         }
     }
 
-    
+    // ===== API app móvil (controles offline) =====
+
+    public function indexApiControles(Request $request)
+    {
+        try {
+            $request->validate([
+                'id_cliente' => 'required|exists:cliente,id',
+            ]);
+
+            $data = $this->extintorService->getControlesMovil(
+                $request->input('id_cliente'),
+                $request->input('updated_after'),
+                $request->input('perPage', 100)
+            );
+
+            return response()->json([
+                'data' => $data->items(),
+                'current_page' => $data->currentPage(),
+                'last_page' => $data->lastPage(),
+                'total' => $data->total(),
+            ]);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            throw $e;
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Error obteniendo controles',
+                'error' => $e->getMessage(),
+            ], 500);
+        }
+    }
+
+    public function syncControlesMovil(Request $request)
+    {
+        try {
+            $data = $request->validate([
+                'controles' => 'required|array',
+                'controles.*.local_id' => 'nullable|string',
+                'controles.*.id' => 'nullable|integer',
+            ]);
+
+            $resultados = $this->extintorService->syncControlesMovil(
+                $data['controles'],
+                $request->user()->id
+            );
+
+            return response()->json([
+                'ok' => true,
+                'resultados' => $resultados,
+            ]);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            throw $e;
+        } catch (\Exception $e) {
+            return response()->json([
+                'ok' => false,
+                'error' => $e->getMessage(),
+            ], 500);
+        }
+    }
+
+    public function subirImagenControlMovil(Request $request, $id)
+    {
+        try {
+            $request->validate([
+                'imagen' => 'required|image|max:20480',
+            ]);
+
+            $resultado = $this->extintorService->guardarImagenControlMovil(
+                $id,
+                $request->file('imagen')
+            );
+
+            return response()->json([
+                'ok' => true,
+                'data' => $resultado,
+            ]);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            throw $e;
+        } catch (\Exception $e) {
+            return response()->json([
+                'ok' => false,
+                'error' => $e->getMessage(),
+            ], 500);
+        }
+    }
+
 }

@@ -32,6 +32,11 @@ class RouteServiceProvider extends ServiceProvider
                 ->prefix('api')
                 ->group(base_path('routes/api.php'));
 
+            // Rutas de la app movil: token sanctum, sin sesion ni CSRF
+            Route::middleware('api')
+                ->prefix('api')
+                ->group(base_path('routes/apiMovil.php'));
+
             Route::middleware('web')
                 ->group(base_path('routes/web.php'));
         });
@@ -44,6 +49,12 @@ class RouteServiceProvider extends ServiceProvider
     {
         RateLimiter::for('api', function (Request $request) {
             return Limit::perMinute(60)->by($request->user()?->id ?: $request->ip());
+        });
+
+        RateLimiter::for('sync', function (Request $request) {
+            return Limit::perMinute(300)->by(
+                $request->user()?->id ?: $request->ip()
+            );
         });
     }
 }

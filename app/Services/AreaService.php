@@ -360,9 +360,81 @@ class AreaService
                 ->count();
         } catch (\Exception $e) {
             Log::error(
-                "Error al contar subáreas por localidad [{$idLocalidad}]: " 
+                "Error al contar subáreas por localidad [{$idLocalidad}]: "
                 . $e->getMessage()
             );
+            throw $e;
+        }
+    }
+
+    // ===== API app móvil (sincronización incremental) =====
+
+    public function getAreasForSync(?string $updatedAfter = null, int $perPage = 50)
+    {
+        try {
+            $query = Area::query()
+                ->where('estado', 1);
+
+            if ($updatedAfter) {
+                $query->where('fecha_actualizacion', '>', $updatedAfter);
+            }
+
+            return $query
+                ->orderBy('id', 'asc')
+                ->paginate($perPage);
+
+        } catch (\Exception $e) {
+            Log::error('Error getAreasForSync: ' . $e->getMessage());
+            throw $e;
+        }
+    }
+
+    public function getUbicacionesForSync(?string $updatedAfter = null, int $perPage = 50)
+    {
+        try {
+            $query = SubArea::query()
+                ->where('estado', 1);
+
+            if ($updatedAfter) {
+                $query->where('fecha_actualizacion', '>', $updatedAfter);
+            }
+
+            return $query
+                ->orderBy('id', 'asc')
+                ->paginate($perPage);
+
+        } catch (\Exception $e) {
+            Log::error('Error getUbicacionesForSync: ' . $e->getMessage());
+            throw $e;
+        }
+    }
+
+    public function getAreasEmpresaApi($request)
+    {
+        try {
+            $updatedAfter = $request->input('updated_after');
+            $perPage = $request->input('perPage', 100);
+
+            $query = AreaEmpresa::select(
+                'areas_empresa.id',
+                'areas_empresa.id_cliente_localidad',
+                'areas_empresa.id_subarea',
+                'areas_empresa.estado',
+                'areas_empresa.fecha_creacion',
+                'areas_empresa.fecha_actualizacion'
+            )
+            ->where('areas_empresa.estado', 1);
+
+            if ($updatedAfter) {
+                $query->where('areas_empresa.fecha_actualizacion', '>', $updatedAfter);
+            }
+
+            return $query
+                ->orderBy('areas_empresa.id')
+                ->paginate($perPage);
+
+        } catch (\Exception $e) {
+            Log::error('getAreasEmpresaApi: ' . $e->getMessage());
             throw $e;
         }
     }
