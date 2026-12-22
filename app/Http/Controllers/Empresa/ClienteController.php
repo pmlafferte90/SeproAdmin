@@ -13,6 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use App\Support\SyncMovil;
 
 class ClienteController extends Controller
 {
@@ -294,14 +295,11 @@ class ClienteController extends Controller
     public function indexApi(Request $request)
     {
         try {
+            $serverTime = SyncMovil::ahora();
+
             $clientes = $this->clienteService->obtenerClientesApi($request);
 
-            return response()->json([
-                'data' => $clientes->items(),
-                'current_page' => $clientes->currentPage(),
-                'last_page' => $clientes->lastPage(),
-                'total' => $clientes->total(),
-            ]);
+            return response()->json(SyncMovil::respuesta($clientes, $serverTime));
 
         } catch (\Exception $e) {
             return response()->json([
@@ -314,11 +312,11 @@ class ClienteController extends Controller
     public function indexApiLocalidades(Request $request)
     {
         try {
+            $serverTime = SyncMovil::ahora();
+
             $localidades = $this->clienteService->obtenerLocalidadesApi($request);
 
-            return response()->json([
-                'data' => $localidades,
-            ]);
+            return response()->json(SyncMovil::respuesta($localidades, $serverTime));
         } catch (\Exception $e) {
             return response()->json([
                 'message' => 'Error obteniendo localidades',

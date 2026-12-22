@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Carbon\Carbon;
+use App\Support\SyncMovil;
 
 class ExtintorService
 {
@@ -903,19 +904,20 @@ class ExtintorService
 
     // ===== API app móvil (controles offline) =====
 
-    public function getControlesMovil($idCliente, $updatedAfter = null, $perPage = 100)
+    public function getControlesMovil($idCliente = null, $updatedAfter = null, $desde = null, $perPage = 1000)
     {
         $query = ControlExtintorCli::select('control_extintor_cli.*')
-            ->join('cliente_localidad', 'cliente_localidad.id', '=', 'control_extintor_cli.id_cliente_localidad')
-            ->where('cliente_localidad.id_cliente', $idCliente)
-            ->where('control_extintor_cli.estado', 1);
+            ->join('cliente_localidad', 'cliente_localidad.id', '=', 'control_extintor_cli.id_cliente_localidad');
 
-        if ($updatedAfter) {
-            $query->where(function ($q) use ($updatedAfter) {
-                $q->where('control_extintor_cli.fecha_actualizacion', '>', $updatedAfter)
-                  ->orWhere('control_extintor_cli.fecha_creacion', '>', $updatedAfter);
-            });
+        if ($idCliente) {
+            $query->where('cliente_localidad.id_cliente', $idCliente);
         }
+
+        if ($desde) {
+            $query->where('control_extintor_cli.fecha_revision', '>=', $desde);
+        }
+
+        SyncMovil::filtrar($query, $updatedAfter, 'control_extintor_cli');
 
         $paginado = $query->orderBy('control_extintor_cli.id')->paginate($perPage);
 

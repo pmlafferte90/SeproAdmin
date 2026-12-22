@@ -13,6 +13,7 @@ use App\Services\ClienteService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use App\Support\SyncMovil;
 
 class AreaController extends Controller
 {
@@ -452,20 +453,17 @@ class AreaController extends Controller
     public function indexApiAreas(Request $request)
     {
         try {
+            $serverTime = SyncMovil::ahora();
+
             $updatedAfter = $request->input('updated_after');
-            $perPage = $request->input('perPage', 50);
+            $perPage = SyncMovil::porPagina($request);
 
             $areas = $this->areaService->getAreasForSync(
                 $updatedAfter,
                 $perPage
             );
 
-            return response()->json([
-                'data' => $areas->items(),
-                'current_page' => $areas->currentPage(),
-                'last_page' => $areas->lastPage(),
-                'total' => $areas->total(),
-            ]);
+            return response()->json(SyncMovil::respuesta($areas, $serverTime));
 
         } catch (\Exception $e) {
             Log::error('indexApiAreas: ' . $e->getMessage());
@@ -480,20 +478,17 @@ class AreaController extends Controller
     public function indexApiUbicaciones(Request $request)
     {
         try {
+            $serverTime = SyncMovil::ahora();
+
             $updatedAfter = $request->input('updated_after');
-            $perPage = $request->input('perPage', 50);
+            $perPage = SyncMovil::porPagina($request);
 
             $ubicaciones = $this->areaService->getUbicacionesForSync(
                 $updatedAfter,
                 $perPage
             );
 
-            return response()->json([
-                'data' => $ubicaciones->items(),
-                'current_page' => $ubicaciones->currentPage(),
-                'last_page' => $ubicaciones->lastPage(),
-                'total' => $ubicaciones->total(),
-            ]);
+            return response()->json(SyncMovil::respuesta($ubicaciones, $serverTime));
 
         } catch (\Exception $e) {
             Log::error('indexApiUbicaciones: ' . $e->getMessage());
@@ -508,14 +503,11 @@ class AreaController extends Controller
     public function indexApiAreasEmpresa(Request $request)
     {
         try {
+            $serverTime = SyncMovil::ahora();
+
             $data = $this->areaService->getAreasEmpresaApi($request);
 
-            return response()->json([
-                'data' => $data->items(),
-                'current_page' => $data->currentPage(),
-                'last_page' => $data->lastPage(),
-                'total' => $data->total(),
-            ]);
+            return response()->json(SyncMovil::respuesta($data, $serverTime));
         } catch (\Exception $e) {
             Log::error('indexApiAreasEmpresa: ' . $e->getMessage());
 

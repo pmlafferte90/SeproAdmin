@@ -7,6 +7,7 @@ use App\Models\Nomenclatura;
 use App\Models\TipoNomenclatura;
 use App\Services\NomenclaturaService;
 use Illuminate\Http\Request;
+use App\Support\SyncMovil;
 
 class NomenclaturaController extends Controller
 {
@@ -189,14 +190,11 @@ class NomenclaturaController extends Controller
     public function indexApiNomenclaturas(Request $request)
     {
         try {
+            $serverTime = SyncMovil::ahora();
+
             $data = $this->nomenclaturaService->getNomenclaturasApi($request);
 
-            return response()->json([
-                'data' => $data->items(),
-                'current_page' => $data->currentPage(),
-                'last_page' => $data->lastPage(),
-                'total' => $data->total(),
-            ]);
+            return response()->json(SyncMovil::respuesta($data, $serverTime));
         } catch (\Exception $e) {
             return response()->json([
                 'message' => 'Error obteniendo nomenclaturas',
@@ -208,11 +206,11 @@ class NomenclaturaController extends Controller
     public function indexApiTipos(Request $request)
     {
         try {
+            $serverTime = SyncMovil::ahora();
+
             $data = $this->nomenclaturaService->getTiposApi($request);
 
-            return response()->json([
-                'data' => $data,
-            ]);
+            return response()->json(SyncMovil::respuesta($data, $serverTime));
         } catch (\Exception $e) {
             return response()->json([
                 'message' => 'Error obteniendo tipos',

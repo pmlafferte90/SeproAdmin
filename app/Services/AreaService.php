@@ -8,6 +8,7 @@ use App\Models\ClienteLocalidad;
 use App\Models\SubArea;
 use Exception;
 use Illuminate\Support\Facades\Log;
+use App\Support\SyncMovil;
 
 class AreaService
 {
@@ -372,12 +373,9 @@ class AreaService
     public function getAreasForSync(?string $updatedAfter = null, int $perPage = 50)
     {
         try {
-            $query = Area::query()
-                ->where('estado', 1);
+            $query = Area::query();
 
-            if ($updatedAfter) {
-                $query->where('fecha_actualizacion', '>', $updatedAfter);
-            }
+            $query = SyncMovil::filtrar($query, $updatedAfter, 'area');
 
             return $query
                 ->orderBy('id', 'asc')
@@ -392,12 +390,9 @@ class AreaService
     public function getUbicacionesForSync(?string $updatedAfter = null, int $perPage = 50)
     {
         try {
-            $query = SubArea::query()
-                ->where('estado', 1);
+            $query = SubArea::query();
 
-            if ($updatedAfter) {
-                $query->where('fecha_actualizacion', '>', $updatedAfter);
-            }
+            $query = SyncMovil::filtrar($query, $updatedAfter, 'sub_area');
 
             return $query
                 ->orderBy('id', 'asc')
@@ -413,7 +408,7 @@ class AreaService
     {
         try {
             $updatedAfter = $request->input('updated_after');
-            $perPage = $request->input('perPage', 100);
+            $perPage = SyncMovil::porPagina($request);
 
             $query = AreaEmpresa::select(
                 'areas_empresa.id',
@@ -422,12 +417,9 @@ class AreaService
                 'areas_empresa.estado',
                 'areas_empresa.fecha_creacion',
                 'areas_empresa.fecha_actualizacion'
-            )
-            ->where('areas_empresa.estado', 1);
+            );
 
-            if ($updatedAfter) {
-                $query->where('areas_empresa.fecha_actualizacion', '>', $updatedAfter);
-            }
+            $query = SyncMovil::filtrar($query, $updatedAfter, 'areas_empresa');
 
             return $query
                 ->orderBy('areas_empresa.id')

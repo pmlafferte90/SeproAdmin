@@ -9,6 +9,7 @@ use App\Models\SubArea;
 use App\Models\TipoNomenclatura;
 use Exception;
 use Illuminate\Support\Facades\Log;
+use App\Support\SyncMovil;
 
 class NomenclaturaService
 {
@@ -152,7 +153,7 @@ class NomenclaturaService
     {
         try {
             $updatedAfter = $request->input('updated_after');
-            $perPage = $request->input('perPage', 200);
+            $perPage = SyncMovil::porPagina($request);
 
             $query = Nomenclatura::select(
                 'nomenclatura.id',
@@ -160,12 +161,9 @@ class NomenclaturaService
                 'nomenclatura.descripcion',
                 'nomenclatura.id_tipo',
                 'nomenclatura.estado'
-            )
-            ->where('nomenclatura.estado', 1);
+            );
 
-            if ($updatedAfter) {
-                $query->where('nomenclatura.fecha_actualizacion', '>', $updatedAfter);
-            }
+            $query = SyncMovil::filtrar($query, $updatedAfter, 'nomenclatura');
 
             return $query
                 ->orderBy('nomenclatura.id')
@@ -178,13 +176,14 @@ class NomenclaturaService
 
     public function getTiposApi($request)
     {
-        return TipoNomenclatura::select(
+        $query = TipoNomenclatura::select(
             'id',
             'descripcion',
             'estado'
-        )
-        ->where('estado', 1)
-        ->orderBy('id')
-        ->get();
+        );
+
+        return SyncMovil::filtrar($query, $request->input('updated_after'), 'tipo')
+            ->orderBy('id')
+            ->paginate(SyncMovil::porPagina($request));
     }
 }

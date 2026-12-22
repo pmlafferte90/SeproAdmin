@@ -7,6 +7,7 @@ use App\Models\ClienteLocalidad;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
+use App\Support\SyncMovil;
 
 class ClienteService
 {
@@ -236,21 +237,12 @@ class ClienteService
     public function obtenerClientesApi(Request $request)
     {
         try {
-            $perPage = $request->input('perPage', 50);
+            $perPage = SyncMovil::porPagina($request);
             $updatedAfter = $request->input('updated_after');
 
-            $query = Cliente::query()
-                ->with(['localidades' => function ($q) use ($updatedAfter) {
-                    if ($updatedAfter) {
-                        $q->where('fecha_actualizacion', '>', $updatedAfter);
-                    }
-                }]);
+            $query = SyncMovil::filtrar(Cliente::query(), $updatedAfter, 'cliente');
 
-            if ($updatedAfter) {
-                $query->where('fecha_actualizacion', '>', $updatedAfter);
-            }
-
-            return $query->paginate($perPage)->appends([
+            return $query->orderBy('id')->paginate($perPage)->appends([
                 'perPage' => $perPage,
                 'updated_after' => $updatedAfter,
             ]);
@@ -265,13 +257,9 @@ class ClienteService
         try {
             $updatedAfter = $request->input('updated_after');
 
-            $query = ClienteLocalidad::query()->where('estado', 1);
+            $query = SyncMovil::filtrar(ClienteLocalidad::query(), $updatedAfter, 'cliente_localidad');
 
-            if ($updatedAfter) {
-                $query->where('fecha_actualizacion', '>', $updatedAfter);
-            }
-
-            return $query->orderBy('id')->get();
+            return $query->orderBy('id')->paginate(SyncMovil::porPagina($request));
         } catch (\Exception $e) {
             Log::error('Error API localidades (mobile): ' . $e->getMessage());
             throw $e;

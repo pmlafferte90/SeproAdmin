@@ -23,6 +23,7 @@ use App\Services\EmailService;
 use App\Helpers\AccesoHelper;
 use App\Helpers\Utils;
 use App\Imports\ControlExtintoresImport;
+use App\Support\SyncMovil;
 
 class 
 ExtintorController extends Controller
@@ -423,6 +424,7 @@ ExtintorController extends Controller
 
             if ($control) {
                 $control->estado = $request->input('estado'); // Actualizar el estado según lo enviado
+                $control->fecha_actualizacion = now();
        
                 $control->save(); // Guardar los cambios
 
@@ -670,22 +672,22 @@ ExtintorController extends Controller
     public function indexApiControles(Request $request)
     {
         try {
+            $serverTime = SyncMovil::ahora();
+
             $request->validate([
-                'id_cliente' => 'required|exists:cliente,id',
+                'id_cliente' => 'nullable|exists:cliente,id',
+                'desde' => 'nullable|date',
+                'updated_after' => 'nullable|date',
             ]);
 
             $data = $this->extintorService->getControlesMovil(
                 $request->input('id_cliente'),
                 $request->input('updated_after'),
-                $request->input('perPage', 100)
+                $request->input('desde'),
+                SyncMovil::porPagina($request)
             );
 
-            return response()->json([
-                'data' => $data->items(),
-                'current_page' => $data->currentPage(),
-                'last_page' => $data->lastPage(),
-                'total' => $data->total(),
-            ]);
+            return response()->json(SyncMovil::respuesta($data, $serverTime));
         } catch (\Illuminate\Validation\ValidationException $e) {
             throw $e;
         } catch (\Exception $e) {
