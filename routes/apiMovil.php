@@ -6,6 +6,7 @@ use App\Http\Controllers\Empresa\ClienteController;
 use App\Http\Controllers\Mantenimiento\AreaController;
 use App\Http\Controllers\Mantenimiento\ExtintorController;
 use App\Http\Controllers\Mantenimiento\NomenclaturaController;
+use App\Http\Middleware\SoloPersonalSeproMovil;
 
 /*
 |--------------------------------------------------------------------------
@@ -20,7 +21,7 @@ Route::prefix('auth')->group(function () {
     Route::middleware('auth:sanctum')->post('/logout', [AuthController::class, 'logout']);
 });
 
-Route::middleware(['auth:sanctum', 'throttle:sync'])
+Route::middleware(['auth:sanctum', SoloPersonalSeproMovil::class, 'throttle:sync'])
     ->withoutMiddleware('throttle:api')
     ->group(function () {
         // Catálogos (descarga incremental con updated_after)
@@ -34,6 +35,4 @@ Route::middleware(['auth:sanctum', 'throttle:sync'])
 
         // Controles de extintor (descarga incremental + sincronización offline)
         Route::get('/controles', [ExtintorController::class, 'indexApiControles']);
-        Route::post('/controles/sync', [ExtintorController::class, 'syncControlesMovil']);
-        Route::post('/controles/{id}/imagen', [ExtintorController::class, 'subirImagenControlMovil']);
     });

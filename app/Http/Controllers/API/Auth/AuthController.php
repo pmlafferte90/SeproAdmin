@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\API\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\SoloPersonalSeproMovil;
 use App\Models\CiUser;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -30,6 +31,12 @@ class AuthController extends Controller
         if ($user->estado != 1) {
             return response()->json([
                 'message' => 'Tu cuenta está inactiva.'
+            ], 403);
+        }
+
+        if (!$user->hasAnyRole(SoloPersonalSeproMovil::ROLES)) {
+            return response()->json([
+                'message' => 'Solo técnicos y revisores de Sepro pueden usar la app.'
             ], 403);
         }
 
